@@ -8,3 +8,8 @@ npm-debug.log
 需求与UI设计文档.html
 .mimosa/**
 .zcode/**
+.qoder/**
+# GitHub Actions 工作流不属于插件包（#119 那类问题：不排除会随根目录打进 vsix）
+.github/**
+# 降级推送工具是仓库内部脚本，不随插件发布
+scripts/api-push.js
