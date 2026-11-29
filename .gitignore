@@ -8,6 +8,10 @@ node_modules/
 .mimosa/
 .vscode/
 
+# ZCode 会话产物不入库，只保留可复用的工作流定义
+.zcode/*
+!.zcode/workflows/
+
 # E2E 浏览器临时目录（CDP 调试时 Edge 用户数据）
 .edge-tmp/
 
