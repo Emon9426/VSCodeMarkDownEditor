@@ -10,7 +10,7 @@
 Copilot AI 助手、公式 / 流程图 / 代码高亮、页面设置、中英双语界面。
 
 [![VS Code](https://img.shields.io/badge/VS%20Code-%E2%89%A51.95-007ACC?logo=visualstudiocode)](https://code.visualstudio.com/)
-[![Tests](https://img.shields.io/badge/tests-252%20passed-brightgreen)](#开发与测试)
+[![Tests](https://img.shields.io/badge/tests-257%20passed-brightgreen)](#开发与测试)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#许可证)
 [![Version](https://img.shields.io/badge/version-1.9.2-8A2BE2)](CHANGELOG.md)
 
@@ -308,7 +308,7 @@ Ribbon 与斜杠菜单共用 Emoji 面板（分类 + 搜索），
 ## 开发与测试
 
 ```bash
-npm test            # 252 项自动化测试
+npm test            # 257 项自动化测试
 npm run package     # 打包 vsix
 ```
 
@@ -347,7 +347,7 @@ slash commands, a Copilot AI assistant, formulas / diagrams / syntax highlightin
 page setup, and a bilingual (Chinese/English) UI.
 
 [![VS Code](https://img.shields.io/badge/VS%20Code-%E2%89%A51.95-007ACC?logo=visualstudiocode)](https://code.visualstudio.com/)
-[![Tests](https://img.shields.io/badge/tests-252%20passed-brightgreen)](#development--testing)
+[![Tests](https://img.shields.io/badge/tests-257%20passed-brightgreen)](#development--testing)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#license)
 [![Version](https://img.shields.io/badge/version-1.9.2-8A2BE2)](CHANGELOG.md)
 
@@ -650,7 +650,7 @@ Document-level settings (fonts, page) are also persisted per **workspace** (rest
 ## Development & Testing
 
 ```bash
-npm test            # 252 automated tests
+npm test            # 257 automated tests
 npm run package     # package the vsix
 ```
 
