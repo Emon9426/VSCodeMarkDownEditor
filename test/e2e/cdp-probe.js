@@ -1,7 +1,8 @@
 // CDP 视口探针：连接已运行的 Edge headless 远程调试端口，在精确 CSS 视口下读取计算样式
-// 仅连接本机固定回环调试端口 127.0.0.1:9333（由本地 Edge headless 提供），不访问任何外部地址
-const DEBUG_ENDPOINT = 'http://127.0.0.1:9333/json'; // 固定回环地址，无外部输入
-const URL = 'file:///D:/01_WorkSpace/01_Project/08_MarkdownEditor/test/e2e/probe.html';
+// 仅连接本机固定回环调试端口（默认 9333，可用 CDP_PORT 覆盖；由本地 Edge headless 提供），不访问任何外部地址
+const path = require('path');
+const DEBUG_ENDPOINT = 'http://127.0.0.1:' + (process.env.CDP_PORT || '9333') + '/json'; // 固定回环地址，端口可用 CDP_PORT 覆盖
+const URL = require('url').pathToFileURL(path.join(__dirname, 'e2e.html')).href; // 由 scripts/build-e2e.js 生成（原引用的 probe.html 从未产出）
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function main() {

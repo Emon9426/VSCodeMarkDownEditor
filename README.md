@@ -10,9 +10,9 @@
 Copilot AI 助手、公式 / 流程图 / 代码高亮、页面设置、中英双语界面。
 
 [![VS Code](https://img.shields.io/badge/VS%20Code-%E2%89%A51.95-007ACC?logo=visualstudiocode)](https://code.visualstudio.com/)
-[![Tests](https://img.shields.io/badge/tests-233%20passed-brightgreen)](#开发与测试)
+[![Tests](https://img.shields.io/badge/tests-251%20passed-brightgreen)](#开发与测试)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#许可证)
-[![Version](https://img.shields.io/badge/version-1.9.1-8A2BE2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.9.2-8A2BE2)](CHANGELOG.md)
 
 **磁盘上永远是标准 Markdown** —— 可视化编辑零语法妥协，往返保真。
 
@@ -65,7 +65,7 @@ Copilot AI 助手、公式 / 流程图 / 代码高亮、页面设置、中英双
 **方式一：VSIX 安装（推荐）**
 
 ```bash
-code --install-extension wysiwyg-markdown-editor-1.8.1.vsix
+code --install-extension wysiwyg-markdown-editor-1.9.2.vsix
 ```
 
 或在扩展面板 → `···` → **从 VSIX 安装...**。
@@ -308,7 +308,7 @@ Ribbon 与斜杠菜单共用 Emoji 面板（分类 + 搜索），
 ## 开发与测试
 
 ```bash
-npm test            # 201 项自动化测试
+npm test            # 251 项自动化测试
 npm run package     # 打包 vsix
 ```
 
@@ -347,9 +347,9 @@ slash commands, a Copilot AI assistant, formulas / diagrams / syntax highlightin
 page setup, and a bilingual (Chinese/English) UI.
 
 [![VS Code](https://img.shields.io/badge/VS%20Code-%E2%89%A51.95-007ACC?logo=visualstudiocode)](https://code.visualstudio.com/)
-[![Tests](https://img.shields.io/badge/tests-201%20passed-brightgreen)](#development--testing)
+[![Tests](https://img.shields.io/badge/tests-251%20passed-brightgreen)](#development--testing)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#license)
-[![Version](https://img.shields.io/badge/version-1.8.1-8A2BE2)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.9.2-8A2BE2)](CHANGELOG.md)
 
 **The file on disk is always plain, standard Markdown** — visual editing with zero syntax compromise, lossless round-trip.
 
@@ -402,7 +402,7 @@ Latin and CJK text each get their own font (Segoe UI × Microsoft YaHei); code a
 **Option 1: Install from VSIX (recommended)**
 
 ```bash
-code --install-extension wysiwyg-markdown-editor-1.8.1.vsix
+code --install-extension wysiwyg-markdown-editor-1.9.2.vsix
 ```
 
 Or via the Extensions panel → `···` → **Install from VSIX...**.
@@ -650,7 +650,7 @@ Document-level settings (fonts, page) are also persisted per **workspace** (rest
 ## Development & Testing
 
 ```bash
-npm test            # 201 automated tests
+npm test            # 251 automated tests
 npm run package     # package the vsix
 ```
 
