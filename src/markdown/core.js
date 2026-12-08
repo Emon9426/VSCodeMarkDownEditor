@@ -29,14 +29,6 @@
   }
 
   // ============================ 行内解析（md → html 字符串） ============================
-  // 公式渲染：若同环境加载了 MdMath 则着色，否则保留原文（安全退化）
-  function mathInline(s) {
-    if (typeof MdMath === 'undefined' || !MdMath) { return null; }
-    // 仅渲染内容不含空白的 $...$（避免误伤货币 "$100 and $200"）；\$ 可转义
-    return s.replace(/([^\\$]|^)\$([^$\s]+?)\$/g, function (m, pre, body) {
-      return pre + '<span class="md-imath" data-tex="' + escapeHtml(body) + '">' + MdMath.render(body) + '</span>';
-    });
-  }
   var PH = '\u0000';
 
   function emph(s) {
@@ -67,21 +59,19 @@
     s = s.replace(/\[\^([^\]\s]+)\]/g, function (m, id) {
       return put('<sup class="md-fn" data-fn="' + escapeHtml(id) + '">' + escapeHtml(id) + '</sup>');
     });
-    // 3.5) 行内公式 $...$（有 MdMath 时；结果进占位避免后续标记干扰）
-    var im = (typeof MdMath !== 'undefined') ? mathInline(s) : null;
-    if (im !== null && im !== s) {
-      // 把公式 span 保护为占位，其余文本继续按普通流程处理
-      s = im.replace(/<span class="md-imath"[^>]*>[\s\S]*?<\/span>/g, function (m2) {
-        return put(m2);
+    // 3.5) 行内公式 $...$（有 MdMath 时）：渲染结果整体入占位，避免内部嵌套 span 干扰后续处理
+    if (typeof MdMath !== 'undefined') {
+      s = s.replace(/([^\\$]|^)\$([^$\s]+?)\$/g, function (m, pre, body) {
+        return pre + put('<span class="md-imath" data-tex="' + escapeHtml(body) + '">' + MdMath.render(body) + '</span>');
       });
     }
-    // 4) 图片 ![alt](src "title")
-    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g, function (m, alt, srcUrl, title) {
+    // 4) 图片 ![alt](src "title")；src 允许一层配对括号（文件名/URL 常见 a(1).png、Foo_(bar)）
+    s = s.replace(/!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g, function (m, alt, srcUrl, title) {
       var t = title ? ' title="' + escapeHtml(title) + '"' : '';
       return put('<img alt="' + escapeHtml(alt) + '" data-src="' + escapeHtml(srcUrl) + '"' + t + '>');
     });
-    // 4) 链接 [text](href "title")（文本递归做强调）
-    s = s.replace(/\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g, function (m, txt, href, title) {
+    // 4) 链接 [text](href "title")（文本递归做强调）；href 同样允许一层配对括号
+    s = s.replace(/\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"([^"]*)")?\)/g, function (m, txt, href, title) {
       var t = title ? ' title="' + escapeHtml(title) + '"' : '';
       return put('<a href="' + escapeHtml(href) + '"' + t + '>' + emph(escapeHtml(txt)) + '</a>');
     });
@@ -270,18 +260,21 @@
       var checked = null;
       var tm = content.match(RE_TASK);
       if (tm) { checked = tm[1] !== ' '; content = tm[2]; }
-      // 收集该项的嵌套内容（更深缩进的行）
+      // 收集该项的更深缩进行：前导纯文本作为续行并入项文本，其余按子块解析
       var itemIndent = m[1].length;
       i++;
-      var subLines = [];
+      var deeper = [];
       while (i < n && lines[i].trim() && indentOf(lines[i]) > itemIndent) {
-        subLines.push(lines[i].replace(/^\s{1,99}/, function (s) { return s.slice(Math.min(itemIndent + 2, s.length)); }));
+        deeper.push(lines[i].replace(/^\s{1,99}/, function (s) { return s.slice(Math.min(itemIndent + 2, s.length)); }));
         i++;
       }
+      while (deeper.length && deeper[0].trim() && !startsBlockLine(deeper[0])) {
+        content += '\n' + deeper.shift();
+      }
       var sub = [];
-      if (subLines.length) {
-        subLines.unshift('');
-        sub = parseLines(subLines);
+      if (deeper.length) {
+        deeper.unshift('');
+        sub = parseLines(deeper);
       }
       items.push({ text: content, checked: checked, sub: sub });
     }
@@ -291,6 +284,13 @@
   function indentOf(line) {
     var m = line.match(/^ */);
     return m[0].length;
+  }
+
+  // 更深缩进行是否开启新块（用于区分列表项续行与嵌套块）
+  function startsBlockLine(l) {
+    return RE_HEADING.test(l) || /^ {0,3}(`{3,}|~{3,})/.test(l) || RE_HR.test(l) ||
+      RE_QUOTE.test(l) || RE_UL.test(l) || RE_OL.test(l) || RE_HTML_START.test(l.trim()) ||
+      /^\s*\$\$/.test(l) || RE_FOOTNOTE_DEF.test(l);
   }
 
   function parse(mdText) {
@@ -328,9 +328,13 @@
       case 'quote':
         var q = [];
         b.blocks.forEach(function (c) { blockToMd(c, q, ''); });
-        q.join('').split('\n').forEach(function (l) {
-          if (l.trim()) { out.push(prefix + '> ' + l + '\n'); } else if (prefix) { out.push(prefix + '>\n'); }
-        });
+        var qtext = q.join('').replace(/\s+$/, '');
+        // 块内空行输出为 ">" 前缀行，保留多段落分隔（否则多段引用保存后被合并为一段）
+        if (qtext) {
+          qtext.split('\n').forEach(function (l) {
+            out.push(prefix + (l.trim() ? '> ' + l : '>') + '\n');
+          });
+        }
         out.push('\n'); break;
       case 'list':
         var s = b.ordered ? (b.start || 1) : 0;
@@ -608,8 +612,10 @@
             Array.prototype.forEach.call(clone.querySelectorAll('sup'), function (s0) { s0.remove(); });
             blocks.push({ type: 'footnote', id: el.getAttribute('data-fn') || '1', text: serInline(clone) });
           } else if (el.classList.contains('md-raw-html') || el.classList.contains('md-panel')) {
-            // HTML 块 / 四色提示面板：以 outerHTML 原样持久化（保留 class，往返稳定）。
+            // HTML 块 / 四色提示面板：md-panel 以自身 outerHTML 持久化；md-raw-html 的容器
+            // 只是显示包装，必须写 innerHTML，否则每次保存都会再套一层 md-raw-html（内容被层层包裹）。
             // 克隆中把 img 的 src 还原为相对路径（data-src 优先）——显示用的 webview URI 绝不能写盘
+            var isRawHtml = el.classList.contains('md-raw-html');
             var hClone = el.cloneNode(true);
             Array.prototype.forEach.call(hClone.querySelectorAll('img'), function (im) {
               var ds = im.getAttribute('data-src');
@@ -625,9 +631,10 @@
                 else if (im.classList.contains('md-img-r')) { im.setAttribute('align', 'right'); }
               }
               im.classList.remove('md-img-l', 'md-img-c', 'md-img-r', 'md-imgsel');
+              if (!im.className) { im.removeAttribute('class'); } // 清除空 class 属性
               if (!im.getAttribute('align')) { im.removeAttribute('align'); } // 清除空串对齐属性
             });
-            blocks.push({ type: 'html', raw: hClone.outerHTML });
+            blocks.push({ type: 'html', raw: isRawHtml ? hClone.innerHTML : hClone.outerHTML });
           } else if (el.classList.contains('code-tools')) {
             // 代码块工具条（UI 附属结构），序列化时忽略
           } else {

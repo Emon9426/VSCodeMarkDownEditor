@@ -76,6 +76,11 @@ test('无空格行内公式渲染、有空格不渲染', () => {
   assert.ok(MdCore.inlineHtml('$a+b$').indexOf('md-imath') !== -1);
   assert.ok(MdCore.inlineHtml('$a + b$').indexOf('md-imath') === -1);
 });
+test('行内公式后续文字不被吞掉', () => {
+  const h = MdCore.inlineHtml('值 $x^2$ 与文字。');
+  assert.ok(h.indexOf('</span> 与文字。') !== -1, '公式 span 正确闭合且后续文字保留: ' + h);
+  assert.strictEqual(MdCore.roundtrip('值 $x^2$ 与文字。\n'), '值 $x^2$ 与文字。\n');
+});
 
 console.log('== Mermaid 子集渲染器（MdMm） ==');
 test('graph TD 基本解析', () => {

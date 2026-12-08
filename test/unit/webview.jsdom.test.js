@@ -1254,6 +1254,48 @@ test('复查#11：源码模式下点行内格式按钮 → 给出切换模式提
   click(q('.rbtn[data-cmd="mWysiwyg"]'));
 });
 
+// ================= 本轮回归：DOM 往返保真 =================
+function roundtripDom(md) {
+  win.__onMessage({ data: { type: 'init', text: md, settings: {} } });
+  const once = win.MdCore.domToMarkdown(q('#editor'));
+  win.__onMessage({ data: { type: 'init', text: once, settings: {} } });
+  const twice = win.MdCore.domToMarkdown(q('#editor'));
+  return { once, twice };
+}
+
+test('往返保真：原始 HTML 块多次保存不叠加 md-raw-html 包装', () => {
+  const r = roundtripDom('<div class="x">raw</div>\n');
+  assert.strictEqual(r.once, '<div class="x">raw</div>\n');
+  assert.strictEqual(r.twice, r.once, '二次保存稳定');
+});
+
+test('往返保真：独立 <img> 行保存不叠加包装且保留 width/align', () => {
+  const r = roundtripDom('<img src="images/x.png" alt="x" width="120" align="center">\n');
+  assert.strictEqual(r.once, '<img src="images/x.png" alt="x" width="120" align="center">\n');
+  assert.strictEqual(r.twice, r.once);
+});
+
+test('往返保真：行内公式后文字保留', () => {
+  const r = roundtripDom('值 $x^2$ 与文字。\n');
+  assert.strictEqual(r.once, '值 $x^2$ 与文字。\n');
+});
+
+test('往返保真：列表项续行不丢分隔', () => {
+  const r = roundtripDom('- a\n  cont\n- b\n');
+  assert.strictEqual(r.once, '- a\n  cont\n- b\n');
+});
+
+test('往返保真：引用多段落保留段落分隔', () => {
+  const r = roundtripDom('> p1\n>\n> p2\n');
+  assert.strictEqual(r.once, '> p1\n>\n> p2\n');
+});
+
+test('往返保真：含括号链接保存后仍为完整链接（不截断为文本）', () => {
+  const r = roundtripDom('见[文档](a(b).md)\n');
+  assert.strictEqual(r.once, '见[文档](a%28b%29.md)\n');
+  assert.strictEqual(r.twice, r.once);
+});
+
 chain.then(() => {
   console.log('\n结果: ' + (failed ? failed + ' 项失败' : '全部通过'));
   if (failed) { process.exitCode = 1; }

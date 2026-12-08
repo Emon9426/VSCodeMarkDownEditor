@@ -150,6 +150,25 @@ test('有序列表往返', () => {
 test('引用往返', () => {
   assert.strictEqual(rt('> 引用\n'), '> 引用\n');
 });
+test('引用多段落往返保留段落分隔', () => {
+  const md = '> p1\n>\n> p2\n';
+  assert.strictEqual(rt(md), md);
+});
+test('列表项续行解析为同项文本（非子块）', () => {
+  const b = MdCore.parse('- a\n  cont\n- b\n');
+  assert.strictEqual(b[0].items.length, 2);
+  assert.strictEqual(b[0].items[0].text, 'a\ncont');
+  assert.strictEqual((b[0].items[0].sub || []).length, 0);
+});
+test('列表项续行往返保真', () => {
+  const md = '- a\n  cont\n- b\n';
+  assert.strictEqual(rt(md), md);
+});
+test('链接/图片地址含括号不被截断', () => {
+  const h = MdCore.inlineHtml('见[文档](a(b).md)与![图](images/a(1).png)');
+  assert.ok(h.indexOf('href="a(b).md"') !== -1, '链接 href 完整: ' + h);
+  assert.ok(h.indexOf('data-src="images/a(1).png"') !== -1, '图片 src 完整: ' + h);
+});
 test('行内标记往返（语义稳定）', () => {
   const md = '这是**粗**、*斜*、~~删~~、==高==、`码` 的句子\n';
   const blocks1 = MdCore.parse(md);
