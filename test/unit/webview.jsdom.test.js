@@ -1296,6 +1296,27 @@ test('往返保真：含括号链接保存后仍为完整链接（不截断为�
   assert.strictEqual(r.twice, r.once);
 });
 
+test('往返保真：列表项内表格子块渲染且保存保留（CR-2）', () => {
+  const md = '- 数据\n  | a | b |\n  |---|---|\n  | 1 | 2 |\n';
+  win.__onMessage({ data: { type: 'init', text: md, settings: {} } });
+  const li = q('#editor ul > li');
+  assert.ok(li && li.querySelector('table'), '表格应渲染在列表项内');
+  const once = win.MdCore.domToMarkdown(q('#editor'));
+  assert.ok(once.indexOf('- 数据') === 0, once);
+  assert.ok(once.indexOf('| a | b |') !== -1, '保存后表格保留：' + once);
+  win.__onMessage({ data: { type: 'init', text: once, settings: {} } });
+  const twice = win.MdCore.domToMarkdown(q('#editor'));
+  assert.strictEqual(twice, once, '二次保存稳定');
+});
+
+test('往返保真：列表项内 HTML 注释子块保存保留（CR-2）', () => {
+  const md = '- 项\n  <!-- 备注 -->\n';
+  win.__onMessage({ data: { type: 'init', text: md, settings: {} } });
+  const once = win.MdCore.domToMarkdown(q('#editor'));
+  assert.ok(once.indexOf('- 项') === 0, once);
+  assert.ok(once.indexOf('<!-- 备注 -->') !== -1, '保存后注释块保留：' + once);
+});
+
 chain.then(() => {
   console.log('\n结果: ' + (failed ? failed + ' 项失败' : '全部通过'));
   if (failed) { process.exitCode = 1; }

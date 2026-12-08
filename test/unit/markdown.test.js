@@ -164,6 +164,32 @@ test('列表项续行往返保真', () => {
   const md = '- a\n  cont\n- b\n';
   assert.strictEqual(rt(md), md);
 });
+console.log('== 列表内紧邻缩进子块（CR-2 回归） ==');
+test('列表项紧邻缩进表格解析为子块（CR-2）', () => {
+  const md = '- 数据\n  | a | b |\n  |---|---|\n  | 1 | 2 |\n';
+  const b = MdCore.parse(md);
+  assert.strictEqual(b[0].type, 'list');
+  assert.strictEqual(b[0].items[0].text, '数据');
+  assert.strictEqual(b[0].items[0].sub.length, 1);
+  assert.strictEqual(b[0].items[0].sub[0].type, 'table');
+  assert.deepStrictEqual(b[0].items[0].sub[0].header, ['a', 'b']);
+  assert.deepStrictEqual(b[0].items[0].sub[0].rows[0], ['1', '2']);
+});
+test('列表项紧邻缩进表格渲染与往返保真（CR-2）', () => {
+  const md = '- 数据\n  | a | b |\n  |---|---|\n  | 1 | 2 |\n';
+  const once = rt(md);
+  assert.ok(once.indexOf('- 数据') === 0, once);
+  assert.ok(MdCore.blocksToHtml(MdCore.parse(once)).indexOf('<table>') !== -1, '表格应渲染为 <table>');
+  assert.strictEqual(rt(once), once);
+});
+test('列表项紧邻缩进 HTML 注释块解析为子块（CR-2）', () => {
+  const md = '- 项\n  <!-- 备注 -->\n';
+  const b = MdCore.parse(md);
+  assert.strictEqual(b[0].items[0].text, '项');
+  assert.strictEqual(b[0].items[0].sub.length, 1);
+  assert.strictEqual(b[0].items[0].sub[0].type, 'html');
+  assert.ok(b[0].items[0].sub[0].raw.indexOf('<!--') !== -1);
+});
 test('链接/图片地址含括号不被截断', () => {
   const h = MdCore.inlineHtml('见[文档](a(b).md)与![图](images/a(1).png)');
   assert.ok(h.indexOf('href="a(b).md"') !== -1, '链接 href 完整: ' + h);

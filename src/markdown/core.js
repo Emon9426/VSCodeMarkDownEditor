@@ -186,7 +186,7 @@
         continue;
       }
       // 表格
-      if (line.indexOf('|') !== -1 && i + 1 < n && RE_TABLE_SEP.test(lines[i + 1]) && lines[i + 1].indexOf('-') !== -1) {
+      if (isTableStartAt(lines, i)) {
         var header = splitRow(line);
         var align = splitRow(lines[i + 1]).map(alignOf);
         i += 2;
@@ -268,7 +268,7 @@
         deeper.push(lines[i].replace(/^\s{1,99}/, function (s) { return s.slice(Math.min(itemIndent + 2, s.length)); }));
         i++;
       }
-      while (deeper.length && deeper[0].trim() && !startsBlockLine(deeper[0])) {
+      while (deeper.length && deeper[0].trim() && !startsBlockLine(deeper[0]) && !isTableStartAt(deeper, 0)) {
         content += '\n' + deeper.shift();
       }
       var sub = [];
@@ -290,7 +290,13 @@
   function startsBlockLine(l) {
     return RE_HEADING.test(l) || /^ {0,3}(`{3,}|~{3,})/.test(l) || RE_HR.test(l) ||
       RE_QUOTE.test(l) || RE_UL.test(l) || RE_OL.test(l) || RE_HTML_START.test(l.trim()) ||
-      /^\s*\$\$/.test(l) || RE_FOOTNOTE_DEF.test(l);
+      /^ {0,3}<!--/.test(l) || /^\s*\$\$/.test(l) || RE_FOOTNOTE_DEF.test(l);
+  }
+
+  // 当前行与其下一行是否构成表格块起点
+  function isTableStartAt(lines, idx) {
+    return lines[idx].indexOf('|') !== -1 && idx + 1 < lines.length &&
+      RE_TABLE_SEP.test(lines[idx + 1]) && lines[idx + 1].indexOf('-') !== -1;
   }
 
   function parse(mdText) {
@@ -648,6 +654,13 @@
           blocks.push({ type: 'paragraph', text: serInline(el) });
       }
     }
+    // 列表项内可承载独立子块的块级元素（其余内容按行内文本处理）
+    function isBlockChildEl(c) {
+      var t = c.tagName.toLowerCase();
+      if (/^(table|blockquote|pre|hr|p|h[1-6])$/.test(t)) { return true; }
+      return t === 'div' && c.classList &&
+        /(^|\s)md-(raw-html|math|mermaid|fn-def|panel)(\s|$)/.test(c.className);
+    }
     function domListToBlock(el) {
       var ordered = el.tagName.toLowerCase() === 'ol';
       var start = ordered ? (parseInt(el.getAttribute('start') || '1', 10) || 1) : 1;
@@ -655,12 +668,13 @@
       Array.prototype.slice.call(el.children).forEach(function (li) {
         if (li.tagName.toLowerCase() !== 'li') { return; }
         var checked = null;
-        var body = null, subEls = [];
+        var body = null, sub = [];
         Array.prototype.slice.call(li.childNodes).forEach(function (c) {
           if (c.nodeType === 1) {
             var ct = c.tagName.toLowerCase();
-            if (ct === 'ul' || ct === 'ol') { subEls.push(c); return; }
             if (c.classList && c.classList.contains('md-check')) { return; }
+            if (ct === 'ul' || ct === 'ol') { sub.push(domListToBlock(c)); return; }
+            if (isBlockChildEl(c)) { domToBlock(c, sub); return; }
           }
           if (!body) { body = document.createElement('span'); }
           body.appendChild(c.cloneNode(true));
@@ -668,8 +682,6 @@
         if (li.classList.contains('md-task') || li.hasAttribute('data-checked')) {
           checked = li.getAttribute('data-checked') === 'true';
         }
-        var sub = [];
-        subEls.forEach(function (s) { sub.push(domListToBlock(s)); });
         items.push({ text: body ? serInline(body) : '', checked: checked, sub: sub });
       });
       return { type: 'list', ordered: ordered, start: start, items: items };
