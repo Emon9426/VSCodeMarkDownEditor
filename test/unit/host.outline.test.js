@@ -350,6 +350,27 @@ test('F18 listFonts：webview 请求 → 宿主扫描（stub 空目录）→ fon
   assert.strictEqual(posted.filter(m => m.type === 'fonts').length, 2, '第二次走缓存同样回复');
 });
 
+test('update 消息 → applyEdit 写回文档 → 回发 saved（保存/回写链路）', async () => {
+  const provider = vscode._calls.providers[0].provider;
+  const mk = makePanel('# 原文档\n');
+  provider.resolveCustomTextEditor(mk.doc, mk.panel, {});
+  const p = posted, fire = listeners[0];
+  const origApply = vscode.workspace.applyEdit;
+  let applied = null;
+  vscode.workspace.applyEdit = async edit => { applied = edit; return true; };
+  try {
+    fire({ type: 'update', text: '# 新文档\n\n正文\n' });
+    await new Promise(r => setTimeout(r, 20));
+    assert.ok(applied, 'applyEdit 被调用');
+    assert.strictEqual(applied.edits.length, 1, '一次替换编辑');
+    assert.strictEqual(applied.edits[0].uri.toString(), 'file:///a.md', '编辑目标为当前文档');
+    assert.strictEqual(applied.edits[0].text, '# 新文档\n\n正文\n', '写回内容与 webview 提交一致');
+    assert.ok(p.some(m => m.type === 'saved'), '写回后回发 saved 状态');
+  } finally {
+    vscode.workspace.applyEdit = origApply;
+  }
+});
+
 Promise.all(pending).then(() => {
   console.log('宿主链路: ' + (process.exitCode ? '存在失败' : '全部通过'));
 });

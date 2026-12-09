@@ -1,6 +1,12 @@
 # 构建产物
 *.vsix
 
+# 测试/打包产物（约定不入库）
+out/
+.vscode-test/
+test_report.html
+release/
+
 # 依赖
 node_modules/
 

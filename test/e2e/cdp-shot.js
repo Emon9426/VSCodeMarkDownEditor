@@ -1,8 +1,9 @@
 // CDP 截图：在精确 CSS 视口下 Page.captureScreenshot，替代 --window-size 受最小窗口限制的截图
 // 仅连接本机固定回环调试端口 127.0.0.1:9333（由本地 Edge headless 提供），不访问任何外部地址
 const fs = require('fs');
-const DEBUG_ENDPOINT = 'http://127.0.0.1:9333/json'; // 固定回环地址，无外部输入
-const URL = 'file:///D:/01_WorkSpace/01_Project/08_MarkdownEditor/test/e2e/e2e.html';
+const path = require('path');
+const DEBUG_ENDPOINT = 'http://127.0.0.1:' + (process.env.CDP_PORT || '9333') + '/json'; // 固定回环地址，端口可用 CDP_PORT 覆盖
+const URL = require('url').pathToFileURL(path.join(__dirname, 'e2e.html')).href;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function main() {
@@ -19,7 +20,7 @@ async function main() {
     await send('Page.navigate', { url: URL });
     await sleep(3000);
     const r = await send('Page.captureScreenshot', { format: 'png' });
-    const out = `D:/01_WorkSpace/01_Project/08_MarkdownEditor/test/e2e/shots/view-${w}-cdp.png`;
+    const out = path.join(__dirname, 'shots', 'view-' + w + '-cdp.png');
     fs.writeFileSync(out, Buffer.from(r.result.data, 'base64'));
     console.log('saved', out);
   }
